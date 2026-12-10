@@ -241,7 +241,7 @@ const getMap = ({
   countries = [],
   region,
   grid = DEFAULT_GRID,
-}: MapSettings): MapData & { land: BoxedPolygon[] } => {
+}: MapSettings): MapData => {
   const world = getWorld();
   let geojson = world;
   if (countries.length > 0) {
@@ -349,9 +349,9 @@ const getMap = ({
   }
 
   // The format of a precomputed map, and the cached grid too. Nothing that
-  // follows from these fields is stored but `land`, which only the cached
-  // grid has: the `without-countries` entry rebuilds each dot, its country and
-  // the projection values from them.
+  // follows from these fields is stored: the `without-countries` entry
+  // rebuilds each dot, its country, the projection values and, for
+  // avoidOuterPins, the boxes of the polygons from them.
   return {
     version: 2,
     grid,
@@ -362,7 +362,6 @@ const getMap = ({
     countries: [...countryIndex.keys()],
     countryRuns,
     poly, // the country polygons, for avoidOuterPins
-    land, // the same polygons with their boxes, for the same feature
   };
 };
 
@@ -409,14 +408,13 @@ export const clearCache = (): void => {
 
 // Only `avoidOuterPins` reads the country polygons, and they are nearly all of
 // the JSON (99% of the world map at height 60), so they are written only for
-// it. `land` is never written: it is `poly` again, and no part of the format.
+// it.
 export const getMapJSON = (settings: Settings): string => {
   validateMapSettings(settings);
   const map = getCachedMap(settings);
   return JSON.stringify({
     ...map,
     poly: settings.avoidOuterPins ? map.poly : undefined,
-    land: undefined,
   });
 };
 

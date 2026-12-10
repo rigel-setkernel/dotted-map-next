@@ -336,6 +336,16 @@ const mapJsonString = getMapJSON({ height: 60, grid: 'diagonal', avoidOuterPins:
 
 `new DottedMap({ map, avoidOuterPins: true })` from the `without-countries` entry throws when `map` has no polygons. The error says to pass `avoidOuterPins: true` to `getMapJSON`.
 
+The `without-countries` entry checks each field of the map it reads before it builds a map, and throws an error that names the field. Among them:
+
+| Field | Refused | Error |
+| --- | --- | --- |
+| `width`, `height` | A value that is not a finite number | `TypeError`: `map.width must be a finite number` |
+| `width`, `height` | 0 or less, which no `viewBox` can draw | `RangeError`: `map.width must be more than 0, got -5` |
+| `poly`, with `avoidOuterPins: true` | Anything but a GeoJSON `Feature` with a `MultiPolygon` geometry whose coordinates are polygons of one or more rings, each a closed ring (its last position the same as its first) of 4 or more `[lng, lat]` pairs of finite numbers | `TypeError`: `map.poly must be a GeoJSON Feature with a MultiPolygon geometry: polygons of closed rings of 4 or more [lng, lat] pairs of finite numbers` |
+
+`poly` is read only with `avoidOuterPins: true`, and checked once for each map object, as the dots are: a map object that was read once is not walked again. No other field of the JSON is read: a `land` key, for one, is ignored.
+
 ```js
 // Step 2: Use lightweight version in your app
 import DottedMap from 'dotted-world-map/without-countries';
