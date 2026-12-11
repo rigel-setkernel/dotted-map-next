@@ -240,6 +240,7 @@ const breadcrumbs = (...steps) => ({
 const GUIDES = [
   'hexagon-map',
   'pins',
+  'arcs',
   'highlight-countries',
   'globe',
   'dark-mode',
