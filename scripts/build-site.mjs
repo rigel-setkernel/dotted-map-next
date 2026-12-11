@@ -242,6 +242,7 @@ const GUIDES = [
   'pins',
   'arcs',
   'highlight-countries',
+  'projections',
   'globe',
   'dark-mode',
   'server-and-edge',
