@@ -264,7 +264,8 @@ describe('Arc markup', () => {
     const map = new DottedMap({ height: 24 });
     map.addPin(LONDON);
     expect(map.getSVG()).not.toContain('data-arc');
-    expect(map.getSVG()).not.toContain('<path');
+    // The dots are paths too; an arc's path is the one with a pathLength.
+    expect(map.getSVG()).not.toContain('pathLength');
   });
 
   it('is one <g data-arc=""> after the pins, with one <path> per arc, in order', () => {

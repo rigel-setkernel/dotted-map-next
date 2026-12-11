@@ -104,7 +104,8 @@ const run = (name: string, { before = '', after = '', myMap = '' } = {}) => {
 
 const isSVG = (svg: unknown) => {
   expect(svg).toMatch(/^<svg [^>]*viewBox="[^"]+"/);
-  expect(svg).toMatch(/<circle |<polygon /);
+  // Dots are drawn as one <path> per country; pins are circles.
+  expect(svg).toMatch(/<circle |<polygon |<path d=/);
   expect(svg).toMatch(/<\/svg>$/);
 };
 
@@ -115,7 +116,8 @@ describe("dotted-map 3.1.0's README, with only the import changed", () => {
     const svg = written['./map.svg'];
     isSVG(svg);
     expect(svg).toContain('<g fill="#423B38">');
-    expect(svg).toContain('r="0.22"');
+    // A dot of radius 0.22, drawn as two arcs in its country's path.
+    expect(svg).toMatch(/a\.22\.22 0 1 0 \.44 0/);
     expect(svg).toContain('fill="#020300"');
     expect(svg).toMatch(/<circle [^>]*r="0.4" fill="#d6ff79"\/>/);
     expect(svg).toMatch(/<circle [^>]*r="0.4" fill="#fffcf2"\/>/);
@@ -250,17 +252,20 @@ describe('where 2.0 differs from dotted-map 3.1.0 by design', () => {
   });
 
   it('Dot size: radius defaults to 0.3, not 0.5', () => {
-    expect(new Set(svg.match(/ r="[^"]*"/g))).toEqual(new Set([' r="0.3"']));
+    // Each dot is two arcs of its radius in its country's path.
+    const radii = new Set([...svg.matchAll(/a(\S+?) 0 1 0/g)].map((arc) => arc[1]));
+    expect(radii).toEqual(new Set(['.3.3']));
   });
 
   it("Hexagon size: radius reaches a side's middle, not a corner", () => {
+    // A hexagon's path starts at its top corner; the first side goes to the
+    // right-hand upright side, half the hexagon's width across.
     const hexagon = map
       .getSVG({ shape: 'hexagon', radius: 1 })
-      .match(/<polygon points="([^"]+)"/)![1];
-    const xs = hexagon.split(' ').map((point) => Number(point.split(',')[0]));
+      .match(/<path d="M[^l]+l([\d.]+)[ -]/)![1];
     // Two sides are upright: the hexagon is 2 × radius wide (dotted-map's
     // is 2 × 1.732 × radius).
-    expect(Math.max(...xs) - Math.min(...xs)).toBe(2);
+    expect(2 * Number(hexagon)).toBe(2);
   });
 
   it("Colour: defaults to currentColor, not 'current'", () => {
