@@ -152,8 +152,11 @@ const read = () => {
   }
   const { pins = [], svgOptions } = calls.pin;
   if (svgOptions) for (const pin of pins) pin.svgOptions = svgOptions;
-  const { arcs = [], arcColor } = calls.arc;
-  if (arcColor) for (const arc of arcs) arc.svgOptions = { color: arcColor };
+  const { arcs = [], arcColor, arcOptions } = calls.arc;
+  const arcStyle = { ...arcOptions, ...(arcColor && { color: arcColor }) };
+  if (Object.keys(arcStyle).length) {
+    for (const arc of arcs) arc.svgOptions = arcStyle;
+  }
   return { map: calls.map, svg: calls.svg, pins, arcs, spin: calls.spin };
 };
 
@@ -174,13 +177,16 @@ const literal = (value, indent = '') => {
 };
 
 // The fields that differ from their defaults, as URL parameters: the hash of
-// a link that draws the same map.
+// a link that draws the same map. A <select> has no defaultValue: its
+// default is its first option, whose value is ''.
 const state = () => {
   const params = new URLSearchParams();
   for (const el of form.querySelectorAll('[name]')) {
     if (el.type === 'radio' || el.type === 'checkbox') {
       if (el.checked && !el.defaultChecked) params.set(el.name, el.value);
-    } else if (el.value !== el.defaultValue) params.set(el.name, el.value);
+    } else if (el.value !== (el.defaultValue ?? '')) {
+      params.set(el.name, el.value);
+    }
   }
   return params;
 };
@@ -229,11 +235,13 @@ const drawMap = (options) => {
     "import { DottedMap } from 'dotted-world-map';\n",
     `const map = new DottedMap(${literal(options.map)});`,
     ...options.pins.map((pin) => `map.addPin(${literal(pin)});`),
+    ...options.arcs.map((arc) => `map.addArc(${literal(arc)});`),
     `const svg = map.getSVG(${literal(options.svg)});`,
   ].join('\n');
   const start = performance.now();
   const map = new DottedMap(options.map);
   for (const pin of options.pins) map.addPin(pin);
+  for (const arc of options.arcs) map.addArc(arc);
   const markup = map.getSVG(options.svg);
   svgText = () => markup;
   preview.innerHTML = markup;
