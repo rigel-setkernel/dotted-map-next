@@ -150,13 +150,16 @@ describe("dotted-map 3.1.0's README, with only the import changed", () => {
 
   // The projection examples have no import of their own: they use the
   // `DottedMap` of the README's Specs block, `import DottedMap from
-  // 'dotted-map'`. 2.0 ignores `projection` and draws Web Mercator, as the
-  // migration guide says: the map is the one with no `projection`.
+  // 'dotted-map'`. Each draws its own projection, not Web Mercator: the map is
+  // the one with the example's settings, and not the one without `projection`.
   it.each([
-    ['projection', { grid: 'diagonal' as const }],
-    ['projection-orthographic', { grid: 'diagonal' as const }],
-    ['projection-pacific', {}],
-  ])('runs %s, and draws Mercator', (name, settings) => {
+    ['projection', { grid: 'diagonal' as const, projection: { name: 'robinson' as const } }],
+    [
+      'projection-orthographic',
+      { grid: 'diagonal' as const, projection: { name: 'orthographic' as const, center: { lat: 40, lng: -100 } } },
+    ],
+    ['projection-pacific', { projection: { name: 'robinson' as const, center: { lat: 0, lng: 150 } } }],
+  ])('runs %s, and draws its projection', (name, settings) => {
     const { exports } = run(name, {
       before: "import DottedMap from 'dotted-map';\n",
       after: '\nexport { map };\n',
@@ -164,6 +167,8 @@ describe("dotted-map 3.1.0's README, with only the import changed", () => {
     const svg = exports.map.getSVG();
     isSVG(svg);
     expect(svg).toBe(new DottedMap({ height: 60, ...settings }).getSVG());
+    const { projection: _, ...mercator } = settings;
+    expect(svg).not.toBe(new DottedMap({ height: 60, ...mercator }).getSVG());
   });
 });
 
@@ -293,10 +298,9 @@ describe('where 2.0 differs from dotted-map 3.1.0 by design', () => {
     expect(svg).toMatch(/^<svg viewBox="-0\.5 -0\.5 /);
   });
 
-  it('projection: not in the types, and ignored at run time', () => {
-    // @ts-expect-error -- 2.0 has no `projection` setting
+  it('projection: in the types, and drawn at run time', () => {
     const robinson: Settings = { height: 60, projection: { name: 'robinson' } };
-    expect(new DottedMap(robinson).getSVG()).toBe(svg);
+    expect(new DottedMap(robinson).getSVG()).not.toBe(svg);
   });
 
   it('Precomputed maps: a map from dotted-map is not a map of 2.0', () => {
