@@ -36,15 +36,15 @@ The dots are in the text colour, so the light and the dark theme come from two c
 
 ## Props
 
-| Prop | Type | Default | What it does |
-| --- | --- | --- | --- |
-| `pins` | `{ lat, lng, color?, label? }[]` | none | Each pin is drawn on the dot nearest to it, twice the size of a dot. `color` is a CSS colour, such as `'#f97316'` or `'var(--primary)'`; without it the pin is in the dots' colour. `label` is the pin's name: with `title`, a screen reader reads the names after the title. |
-| `countries` | `string[]` | the world | ISO 3166-1 alpha-3 codes, such as `['FRA', 'DEU']`. The map fits them. |
-| `height` | `number` | `60` | The number of rows of dots: more is finer, and a bigger SVG. |
-| `shape` | `'circle' \| 'hexagon'` | `'circle'` | The shape of each dot. |
-| `title` | `string` | none | The map's name. With it the SVG is an image with that name (`role="img"`, `aria-label` and `<title>`); without it the SVG is decoration, hidden from screen readers (`aria-hidden="true"`). |
-| `className` | `string` | none | The class of the `<svg>`: its size, and the dots' colour as a text colour. |
-| `highlight` | `Record<string, string>` | none | A colour for the dots of each country listed, by its code: `{ FRA: '#2563eb', DEU: '#2563eb' }`. |
+| Prop        | Type                             | Default    | What it does                                                                                                                                                                                                                                                                  |
+| ----------- | -------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pins`      | `{ lat, lng, color?, label? }[]` | none       | Each pin is drawn on the dot nearest to it, twice the size of a dot. `color` is a CSS colour, such as `'#f97316'` or `'var(--primary)'`; without it the pin is in the dots' colour. `label` is the pin's name: with `title`, a screen reader reads the names after the title. |
+| `countries` | `string[]`                       | the world  | ISO 3166-1 alpha-3 codes, such as `['FRA', 'DEU']`. The map fits them.                                                                                                                                                                                                        |
+| `height`    | `number`                         | `60`       | The number of rows of dots: more is finer, and a bigger SVG.                                                                                                                                                                                                                  |
+| `shape`     | `'circle' \| 'hexagon'`          | `'circle'` | The shape of each dot.                                                                                                                                                                                                                                                        |
+| `title`     | `string`                         | none       | The map's name. With it the SVG is an image with that name (`role="img"`, `aria-label` and `<title>`); without it the SVG is decoration, hidden from screen readers (`aria-hidden="true"`).                                                                                   |
+| `className` | `string`                         | none       | The class of the `<svg>`: its size, and the dots' colour as a text colour.                                                                                                                                                                                                    |
+| `highlight` | `Record<string, string>`         | none       | A colour for the dots of each country listed, by its code: `{ FRA: '#2563eb', DEU: '#2563eb' }`.                                                                                                                                                                              |
 
 The props go to the library, whose [README](../../README.md) has every option. A value that cannot be drawn, such as a colour that is not CSS or a country code that does not exist, throws the library's error, which names the library's option: `svgOptions.color` for a pin's `color`, `countryColors.FRA` for a colour of `highlight`.
 
@@ -85,6 +85,39 @@ export function ClientMap() {
 
 An arc that draws itself from one pin to another needs no animation library: the end of `dotted-map.tsx` has a CSS-only snippet. It is not part of the component.
 
-## Where the registry file comes from
+## WorldMap: Aceternity's World Map, with arcs on the cities
 
-`https://dotted-world-map.com/r/dotted-map.json` is built from `dotted-map.tsx` by the site build (`npm run build && npm run site`, in `scripts/build-site.mjs`), so the file that the command installs is the file in this folder.
+[`world-map.tsx`](world-map.tsx) is a drop-in for Aceternity's World Map. It takes the same props and draws an animated arc for each of `dots`, but the arcs are the library's `addArc`, so each one ends on its city: Aceternity places them with a formula that does not match the map's projection.
+
+```bash
+npx shadcn@latest add https://dotted-world-map.com/r/world-map.json
+```
+
+```tsx
+import { WorldMap } from '@/components/ui/world-map';
+
+<WorldMap
+  className="text-neutral-300 dark:text-neutral-700"
+  lineColor="#0ea5e9"
+  dots={[
+    {
+      start: { lat: 51.5074, lng: -0.1278 },
+      end: { lat: 40.7128, lng: -74.006 },
+    },
+  ]}
+/>;
+```
+
+| Prop        | Type               | Default                       | What it does                                                                         |
+| ----------- | ------------------ | ----------------------------- | ------------------------------------------------------------------------------------ |
+| `dots`      | `{ start, end }[]` | Aceternity's six example arcs | Each `start` and `end` is `{ lat, lng, label? }`. `label` is accepted and not drawn. |
+| `lineColor` | CSS colour         | `'#0ea5e9'`                   | The colour of the arcs and the pins at their ends.                                   |
+| `className` | `string`           | none                          | The class of the `<svg>`: its size, and the dots' colour as a text colour.           |
+| `title`     | `string`           | none                          | The map's name for a screen reader; without it the map is hidden from them.          |
+| `height`    | `number`           | `60`                          | The number of rows of dots.                                                          |
+
+The animation is a CSS `<style>` inside the SVG, and it stops under `prefers-reduced-motion`. The dots are in `currentColor`, so the light and dark themes come from Tailwind's `dark:` classes: the component needs no `motion` and no `next-themes`. It has no hooks and no `"use client"`, so a React Server Component sends the SVG and the browser runs no JavaScript for it. It needs `dotted-world-map` 2.x with `addArc`.
+
+## Where the registry files come from
+
+`https://dotted-world-map.com/r/dotted-map.json` and `r/world-map.json` are built from `dotted-map.tsx` and `world-map.tsx` by the site build (`npm run build && npm run site`, in `scripts/build-site.mjs`), so the file that a command installs is the file in this folder.
