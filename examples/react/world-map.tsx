@@ -6,10 +6,8 @@ import { DottedMap } from 'dotted-world-map';
 // so each one ends on its city, where Aceternity's formula for the arcs does
 // not match the map's projection.
 //
-//   npx shadcn@latest add https://dotted-world-map.com/r/world-map.json
-//
-// Or copy this file into your project and run
-// `npm install dotted-world-map@^2`. Usage and options:
+// Copy this file into your project. It needs a release of `dotted-world-map`
+// with `addArc`; 2.0.1 has none. Usage and options:
 // https://github.com/setkernel/dotted-world-map/tree/main/examples/react
 //
 // It has no hooks, no "use client" and no animation library. In a React Server

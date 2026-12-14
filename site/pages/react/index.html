@@ -30,20 +30,6 @@ playground: height=40&pins=35.68%2C+139.65%2C+Tokyo
   <code>&lt;PinMap pins={[{ lat: 48.8566, lng: 2.3522 }]} title="Paris" /&gt;</code>.
 </p>
 
-<h2 id="world-map">WorldMap: arcs between cities</h2>
-<p>
-  <code>WorldMap</code> is a drop-in for Aceternity's World Map: it takes the
-  same <code>dots</code> (each <code>{ start, end }</code>) and
-  <code>lineColor</code>, and draws an arc for each dot. The arcs come from
-  <code>addArc</code>, so each ends on its city, and a CSS animation draws them:
-  no <code>motion</code>, no <code>next-themes</code>, and no JavaScript in the
-  browser. The dots are in <code>currentColor</code>, so Tailwind's
-  <code>dark:</code> classes theme them. Install it with
-  <code>npx shadcn@latest add https://dotted-world-map.com/r/world-map.json</code>;
-  its props are in
-  <a href="https://github.com/setkernel/dotted-world-map/tree/main/examples/react">examples/react</a>.
-</p>
-
 <h2 id="client">In the browser</h2>
 <p>
   In a client component the library runs in the browser: the main entry with
