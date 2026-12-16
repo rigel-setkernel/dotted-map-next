@@ -9,6 +9,7 @@
 // canonical URL, a link in llms.txt to a page that is not built, a file
 // loaded from another host, or a page over BUDGET bytes gzipped.
 // Usage: npm run build && npm run site
+import { execFileSync } from 'node:child_process';
 import { Buffer } from 'node:buffer';
 import {
   cpSync,
@@ -418,6 +419,48 @@ const DROP_IN = {
   'svg-dotted-map': 'dotted-world-map/svg-dotted-map',
 };
 
+// A guide's HTML body as Markdown, for llms-full.txt: headings, paragraphs,
+// lists, code, bold and links; the code samples are added by show().
+const htmlToMarkdown = (fragment) =>
+  fragment
+    .replace(/<script[\s\S]*?<\/script>/g, '')
+    .replace(/<figure[\s\S]*?<\/figure>/g, '')
+    .replace(/<h2[^>]*>([\s\S]*?)<\/h2>/g, '\0#### $1\0')
+    .replace(/<li[^>]*>/g, '\uE001')
+    .replace(/<\/?(p|ul|ol)[^>]*>/g, '\0')
+    .replace(/<code>([\s\S]*?)<\/code>/g, '`$1`')
+    .replace(/<strong>([\s\S]*?)<\/strong>/g, '**$1**')
+    .replace(
+      /<a href="([^"]+)">([\s\S]*?)<\/a>/g,
+      (_, href, label) =>
+        `[${label}](${href.startsWith('/') ? ORIGIN + href : href})`,
+    )
+    .replace(/<[^>]+>/g, '')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#8209;/g, '-')
+    .replace(/&amp;/g, '&')
+    .replace(/\s+/g, ' ')
+    .replace(/ ?\0 ?/g, '\n\n')
+    .replace(/ ?\uE001 ?/g, '\n- ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+
+// The date of the last commit that touched a guide's folder, as YYYY-MM-DD:
+// the page's dateModified. It needs the whole history (fetch-depth: 0).
+const modified = (slug) => {
+  const date = execFileSync(
+    'git',
+    ['log', '-1', '--format=%cs', '--', `site/pages/${slug}`],
+    { cwd: fileURLToPath(new URL('../', import.meta.url)), encoding: 'utf8' },
+  ).trim();
+  if (!/^\d{4}-\d\d-\d\d$/.test(date)) {
+    throw new Error(`git has no commit for site/pages/${slug}/`);
+  }
+  return date;
+};
+
 const TEMPLATE = readFileSync(new URL('page.html', PAGES_SRC), 'utf8');
 const attr = (s) => escape(s).replace(/"/g, '&quot;');
 // The page at `path` (such as /pins/), from page.html and its values.
@@ -569,7 +612,10 @@ for (const guide of guides) {
   // in llms-full.txt is under the page's question and has whole URLs.
   const between = (from, to) => {
     const written = guide.body.slice(from, to);
-    if (!isMarkdown) return written;
+    if (!isMarkdown) {
+      text.push(htmlToMarkdown(written));
+      return written;
+    }
     text.push(
       written
         .trim()
@@ -595,7 +641,7 @@ for (const guide of guides) {
     at = match.index + marker.length;
   }
   body += between(at);
-  if (isMarkdown) guide.markdown = text.filter(Boolean).join('\n\n');
+  guide.markdown = text.filter(Boolean).join('\n\n');
 
   const url = ORIGIN + guide.path;
   const trail = breadcrumbs(
@@ -622,6 +668,26 @@ for (const guide of guides) {
     answer: html(guide.answer),
     jsonld: jsonld([
       trail.jsonld,
+      {
+        '@context': 'https://schema.org',
+        '@type': 'TechArticle',
+        headline: guide.title,
+        description: guide.description,
+        url,
+        mainEntityOfPage: url,
+        dateModified: modified(guide.slug),
+        inLanguage: 'en',
+        author: {
+          '@type': 'Organization',
+          name: 'setkernel',
+          url: 'https://github.com/setkernel',
+        },
+        publisher: {
+          '@type': 'Organization',
+          name: 'setkernel',
+          url: 'https://github.com/setkernel',
+        },
+      },
       {
         '@context': 'https://schema.org',
         '@type': 'FAQPage',
@@ -974,7 +1040,7 @@ ${FAQ.map(([q, a]) => `### ${q}\n\n${a}`).join('\n\n')}
 );
 
 // llms-full.txt: the README's quick start and recipes, the reference in
-// docs/api.md, then the pages of migrate/, as one Markdown file, so the text
+// docs/api.md, then the text of every guide page, as one Markdown file, so the text
 // has one source. A `## ` line in a code block is not a heading.
 const SECTIONS = [
   ['README.md', ['Quick start', 'Recipes']],
@@ -1011,6 +1077,14 @@ for (const [file, names] of SECTIONS) {
   }
   for (const name of names) sections.push(found.get(name).join('\n').trim());
 }
+const guideText = (keep) =>
+  guides
+    .filter(keep)
+    .map(
+      (g) =>
+        `### ${g.question}\n\n${g.answer}\n\nPage: ${ORIGIN}${g.path}\n\n${g.markdown}`,
+    )
+    .join('\n\n');
 writeFileSync(
   new URL('llms-full.txt', OUT),
   `# Dotted World Map
@@ -1021,15 +1095,13 @@ Website: ${ORIGIN}/. Source: ${REPO}. Version ${pkg.version}.
 
 ${sections.join('\n\n')}
 
+## Guides
+
+${guideText((g) => !g.slug.startsWith('migrate/'))}
+
 ## Moving from another library
 
-${guides
-  .filter((g) => g.markdown)
-  .map(
-    (g) =>
-      `### ${g.question}\n\n${g.answer}\n\nPage: ${ORIGIN}${g.path}\n\n${g.markdown}`,
-  )
-  .join('\n\n')}
+${guideText((g) => g.slug.startsWith('migrate/'))}
 `,
 );
 
@@ -1152,6 +1224,26 @@ const rows = PAGES.map((file) => {
   }
   return row;
 });
+// Each guide page has TechArticle JSON-LD with a dateModified, and a
+// BreadcrumbList: the build fails on a page that lacks one.
+for (const guide of guides) {
+  const file = `${guide.path.slice(1)}index.html`;
+  const types = new Map();
+  for (const [, json] of read(file).matchAll(
+    /<script type="application\/ld\+json">([^<]*)<\/script>/g,
+  )) {
+    const block = JSON.parse(json);
+    types.set(block['@type'], block);
+  }
+  const article = types.get('TechArticle');
+  if (!article) problems.push(`${file}: no TechArticle JSON-LD`);
+  else if (!/^\d{4}-\d\d-\d\d$/.test(article.dateModified ?? '')) {
+    problems.push(`${file}: TechArticle has no dateModified`);
+  }
+  if (!types.has('BreadcrumbList')) {
+    problems.push(`${file}: no BreadcrumbList JSON-LD`);
+  }
+}
 console.log(
   [
     '| page | title | description |',
