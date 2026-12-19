@@ -20,7 +20,7 @@ Packages. See `README.md` for the API and `CHANGELOG.md` for history.
 # test:       npm test                (Vitest, test/**/*.test.ts; test:all, test:enhanced and test:vitest are the same run)
 # coverage:   npm run test:vitest:coverage   (fails below 95% statements, branches, functions or lines)
 # build:      npm run build           (tsup: index.js/.mjs, without-countries.js/.mjs and their .d.ts/.d.mts)
-# smoke:      npm run smoke           (packs the package, installs it in a temp project, imports and requires both entries, checks the types)
+# smoke:      npm run smoke           (packs the package, runs publint on the tarball, installs it in a temp project, imports and requires both entries, checks the types)
 # size:       npm run size            (after build: fails when a built file's gzip grows over 10% past size-baseline.json)
 # numbers:    node scripts/measure.mjs   (after build: writes docs/numbers.md, the only numbers the README and site quote; needs the npm registry)
 # site:       npm run site            (after build: builds the site into _site/)
